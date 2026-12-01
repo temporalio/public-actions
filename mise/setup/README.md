@@ -14,7 +14,7 @@ steps:
 
 | Input | Default | Description |
 | --- | --- | --- |
-| `version` | `2026.7.7` | Mise version to install. |
+| `version` | `2026.12.0` | Mise version to install. |
 | `cache` | `true` | Cache mise and the tools it installs. |
 | `app-id` | Empty | GitHub App client ID used to mint an installation token. |
 | `private-key` | Empty | GitHub App private key used with `app-id`. Pass it as a secret. |
