@@ -1,7 +1,7 @@
 name: Optimize test sharding action tests
 
-# Tests for the scripts of the optimize-test-sharding action. Plain Bash with a fake
-# optimizer, a fake gh and a local git remote, so nothing needs to be installed.
+# Tests for the scripts of the optimize-test-sharding action. Node's built-in test runner with
+# a fake optimizer, a fake gh and a local git remote, so nothing needs to be installed.
 
 on:
   pull_request:
@@ -22,8 +22,5 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Test the optimizer wrapper
-        run: bash golang/optimize-test-sharding/tests/optimize-test.sh
-
-      - name: Test pull request creation
-        run: bash golang/optimize-test-sharding/tests/create-pr-test.sh
+      - name: Run the script tests
+        run: node --test golang/optimize-test-sharding/tests/*.test.js

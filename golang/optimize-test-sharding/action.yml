@@ -105,7 +105,7 @@ runs:
         LANE: ${{ inputs.lane }}
         ARTIFACT_PATTERN: ${{ inputs.artifact-pattern }}
         EXTRA_ARGS: ${{ inputs.extra-args }}
-      run: bash "${GITHUB_ACTION_PATH}/scripts/optimize.sh"
+      run: node "${GITHUB_ACTION_PATH}/scripts/optimize.js"
 
     - name: Fail if the optimizer failed
       if: steps.optimize.outcome == 'failure'
@@ -125,4 +125,4 @@ runs:
         AUTO_MERGE: ${{ inputs.pr-auto-merge }}
         APPROVE_TOKEN: ${{ inputs.pr-approve-token }}
         CONFIG_FILE: ${{ steps.optimize.outputs.file }}
-      run: bash "${GITHUB_ACTION_PATH}/scripts/create-pr.sh"
+      run: node "${GITHUB_ACTION_PATH}/scripts/create-pr.js"

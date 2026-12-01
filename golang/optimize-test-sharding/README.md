@@ -24,6 +24,5 @@ steps:
 ## Tests
 
 ```sh
-bash golang/optimize-test-sharding/tests/optimize-test.sh
-bash golang/optimize-test-sharding/tests/create-pr-test.sh
+node --test golang/optimize-test-sharding/tests/*.test.js
 ```
