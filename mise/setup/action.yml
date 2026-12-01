@@ -1,0 +1,93 @@
+name: 'Setup Mise'
+description: 'Installs mise and sets up a Mise environment'
+inputs:
+  app-id:
+    description: 'App ID for generating the github app token. This is required to avoid GitHub rate limits'
+    required: false
+    default: ''
+  private-key:
+    description: 'Private key for generating the github app token. This is required to avoid GitHub rate limits'
+    required: false
+    default: ''
+  cache:
+    description: 'Cache mise and its installed artifacts in the GitHub cache'
+    required: false
+    default: 'true'
+  version:
+    description: 'Version of mise to install'
+    required: false
+    default: '2026.7.7'
+
+runs:
+  using: "composite"
+  steps:
+    # The following clears up multiple gigabytes worth of space
+    - name: Delete image bloat
+      id: rm_image_bloat
+      shell: bash
+      run: bash -eo pipefail "$GITHUB_ACTION_PATH/scripts/delete-image-bloat.sh"
+
+    # GitHub-hosted Ubuntu runner images can lag behind ca-certificates updates
+    # that drop distrusted root CAs. Upgrade the package so the system trust
+    # store matches the latest Ubuntu release before anything else runs.
+    - name: Upgrade ca-certificates
+      if: runner.os == 'Linux'
+      shell: bash
+      run: bash -eo pipefail "$GITHUB_ACTION_PATH/scripts/upgrade-ca-certificates.sh"
+
+    - name: Generate GitHub token
+      id: generate_token
+      uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+      if: ${{ inputs.app-id != '' && inputs.private-key != '' }}
+      with:
+        client-id: ${{ inputs.app-id }}
+        private-key: ${{ inputs.private-key }}
+        skip-token-revoke: true
+        permission-contents: read
+
+    - name: Setup mise (attempt 1)
+      id: setup_mise_1
+      continue-on-error: true
+      uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5.1.1
+      with:
+        cache: ${{ inputs.cache }}
+        version: ${{ inputs.version }}
+        experimental: true
+      env:
+        GITHUB_TOKEN: ${{ steps.generate_token.outputs.token }}
+        # 10ms ^ retry = max of 10s between tries
+        MISE_HTTP_RETRIES: 4
+
+    - name: Wait before retrying mise setup
+      if: steps.setup_mise_1.outcome == 'failure'
+      shell: bash
+      run: sleep 5
+
+    - name: Setup mise (attempt 2)
+      id: setup_mise_2
+      if: steps.setup_mise_1.outcome == 'failure'
+      continue-on-error: true
+      uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5.1.1
+      with:
+        cache: ${{ inputs.cache }}
+        version: ${{ inputs.version }}
+        experimental: true
+      env:
+        GITHUB_TOKEN: ${{ steps.generate_token.outputs.token }}
+        MISE_HTTP_RETRIES: 4
+
+    - name: Wait before final mise setup attempt
+      if: steps.setup_mise_2.outcome == 'failure'
+      shell: bash
+      run: sleep 15
+
+    - name: Setup mise (attempt 3)
+      if: steps.setup_mise_2.outcome == 'failure'
+      uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5.1.1
+      with:
+        cache: ${{ inputs.cache }}
+        version: ${{ inputs.version }}
+        experimental: true
+      env:
+        GITHUB_TOKEN: ${{ steps.generate_token.outputs.token }}
+        MISE_HTTP_RETRIES: 4
