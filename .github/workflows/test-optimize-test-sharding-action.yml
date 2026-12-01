@@ -1,0 +1,26 @@
+name: Optimize test sharding action tests
+
+# Tests for the scripts of the optimize-test-sharding action. Node's built-in test runner with
+# a fake optimizer, a fake gh and a local git remote, so nothing needs to be installed.
+
+on:
+  pull_request:
+    paths:
+      - 'golang/optimize-test-sharding/**'
+      - '.github/workflows/test-optimize-test-sharding-action.yml'
+  merge_group:
+
+permissions:
+  contents: read
+
+jobs:
+  script-tests:
+    name: optimize-test-sharding/script-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Run the script tests
+        run: node --test golang/optimize-test-sharding/tests/*.test.js
