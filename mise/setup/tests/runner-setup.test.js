@@ -27,9 +27,12 @@ function withMockCommands(t, commands) {
 }
 
 const aptCommands = {
-  'apt-get': 'printf \'apt-get %s\\n\' "$*" >> "$MISE_TEST_LOG"',
+  'apt-get': `
+    [[ $EUID -eq 0 || $MISE_TEST_VIA_SUDO == 1 ]] || exit 1
+    printf 'apt-get %s\\n' "$*" >> "$MISE_TEST_LOG"
+  `,
   'dpkg-query': 'printf \'dpkg-query %s\\n\' "$*" >> "$MISE_TEST_LOG"',
-  sudo: 'exec "$@"',
+  sudo: 'MISE_TEST_VIA_SUDO=1 exec "$@"',
 };
 
 test('runner cleanup attempts every removal even when removal fails', (t) => {
