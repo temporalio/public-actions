@@ -23,6 +23,25 @@ That's it. On `pull_request` and `merge_group` events, `base-sha` is automatical
 |---|---|---|
 | `govulncheck-version` | `v1.7.0` | Version of govulncheck to install |
 | `base-sha` | Auto-detected | Base branch SHA for differential comparison. Override to compare against a specific commit. |
+| `parallel` | `false` | Run PR and base scans concurrently in separate worktrees. Requires memory for two scanners. |
+
+### Parallel scans
+
+Opt in on runners with enough memory for two scans:
+
+```yaml
+- uses: temporalio/public-actions/golang/govulncheck@main
+  with:
+    parallel: 'true'
+```
+
+Both refs are fully scanned, and the same differential report is produced. Without
+a base SHA, only the current ref is scanned. Base scan failures remain best-effort.
+Temporary worktrees and running scanners are cleaned up when the script exits.
+
+Memory depends on the repository. In one large Go repository, each concurrent
+scanner peaked at about 20 GiB RSS on a runner with about 63 GiB RAM. Smaller
+runners should keep the default serial mode unless measured memory allows both scans.
 
 ## Outputs
 

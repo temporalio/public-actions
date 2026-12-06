@@ -1,0 +1,20 @@
+name: Govulncheck action tests
+
+on:
+  pull_request:
+    paths:
+      - 'golang/govulncheck/**'
+      - '.github/workflows/test-govulncheck-action.yml'
+  merge_group:
+
+permissions:
+  contents: read
+
+jobs:
+  scan-tests:
+    name: govulncheck/scan-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - name: Run scan tests
+        run: bash golang/govulncheck/tests/parallel-test.sh

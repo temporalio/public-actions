@@ -12,6 +12,10 @@ inputs:
       findings are treated as new. Override to compare against a specific commit.
     required: false
     default: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+  parallel:
+    description: 'Run PR and base scans concurrently. Requires memory for two scanners.'
+    required: false
+    default: 'false'
 outputs:
   new-count:
     description: 'Number of newly introduced vulnerabilities'
@@ -32,6 +36,7 @@ runs:
       run: go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
 
     - name: Scan current branch
+      if: ${{ inputs.parallel != 'true' || inputs.base-sha == '' }}
       shell: bash
       run: |
         set +e
@@ -49,7 +54,7 @@ runs:
         fi
 
     - name: Scan base branch
-      if: ${{ inputs.base-sha != '' }}
+      if: ${{ inputs.base-sha != '' && inputs.parallel != 'true' }}
       shell: bash
       env:
         BASE_SHA: ${{ inputs.base-sha }}
@@ -77,6 +82,13 @@ runs:
 
         # restore_head runs via the EXIT trap. Always exit 0 — this step is best-effort.
         exit 0
+
+    - name: Scan current and base branches in parallel
+      if: ${{ inputs.parallel == 'true' && inputs.base-sha != '' }}
+      shell: bash
+      env:
+        BASE_SHA: ${{ inputs.base-sha }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/govulncheck-parallel.sh"
 
     - name: Compare and report
       id: report
